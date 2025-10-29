@@ -1,0 +1,993 @@
+openapi: 3.0.3
+info:
+  title: 积分目标管理系统 API
+  description: 基于Fastify和Prisma构建的现代化任务积分管理系统
+  version: 2.0.0
+  contact:
+    name: API Support
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000
+    description: 开发服务器
+
+paths:
+  /api/users:
+    post:
+      tags:
+        - 用户管理
+      summary: 创建用户
+      description: 创建新的用户账户
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user_id
+                - nickname
+              properties:
+                user_id:
+                  type: string
+                  description: 用户唯一标识
+                  example: "user123"
+                nickname:
+                  type: string
+                  description: 用户昵称
+                  example: "张三"
+      responses:
+        '201':
+          description: 用户创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: 用户已存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 服务器错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/users/{userId}:
+    get:
+      tags:
+        - 用户管理
+      summary: 获取用户信息
+      description: 获取用户信息及当前总积分
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: 用户ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  user:
+                    $ref: '#/components/schemas/UserWithPoints'
+        '404':
+          description: 用户不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/targets:
+    post:
+      tags:
+        - 目标管理
+      summary: 创建目标
+      description: 创建新的目标
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - need_point
+                - user_id
+              properties:
+                name:
+                  type: string
+                  description: 目标名称
+                  example: "买一台新电脑"
+                description:
+                  type: string
+                  description: 目标描述（可选）
+                  example: "用于学习和编程的高性能电脑"
+                need_point:
+                  type: integer
+                  description: 所需积分
+                  example: 100
+                user_id:
+                  type: string
+                  description: 用户ID
+                  example: "user123"
+      responses:
+        '201':
+          description: 目标创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  target:
+                    $ref: '#/components/schemas/Target'
+
+    get:
+      tags:
+        - 目标管理
+      summary: 获取目标列表
+      description: 获取目标列表，可按用户筛选
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          description: 用户ID（可选）
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  targets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Target'
+
+  /api/targets/redeemable:
+    get:
+      tags:
+        - 目标管理
+      summary: 获取可兑换目标
+      description: 获取用户积分足够兑换的所有目标
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          description: 用户ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  userPoints:
+                    type: integer
+                    description: 用户当前积分
+                    example: 150
+                  redeemableTargets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TargetWithProgress'
+                  totalRedeemable:
+                    type: integer
+                    description: 可兑换目标数量
+                    example: 1
+        '400':
+          description: 用户ID是必需的
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/targets/{id}:
+    get:
+      tags:
+        - 目标管理
+      summary: 获取目标详情
+      description: 获取指定目标的详细信息
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 目标ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  target:
+                    $ref: '#/components/schemas/Target'
+        '404':
+          description: 目标不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/targets/{id}/progress:
+    get:
+      tags:
+        - 目标管理
+      summary: 获取目标进度
+      description: 获取目标的完成进度和状态信息
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 目标ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  target:
+                    $ref: '#/components/schemas/TargetWithProgress'
+        '404':
+          description: 目标不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks:
+    post:
+      tags:
+        - 任务管理
+      summary: 创建任务
+      description: 批量创建任务
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required:
+                  - name
+                  - create_point
+                  - user_id
+                properties:
+                  name:
+                    type: string
+                    description: 任务名称
+                    example: "完成作业"
+                  create_point:
+                    type: integer
+                    description: 获得积分
+                    example: 10
+                  task_type:
+                    type: string
+                    enum: [study, sport, work, life, other]
+                    description: 任务类型
+                    example: "study"
+                  is_repeatable:
+                    type: boolean
+                    description: 是否可重复
+                    example: false
+                  user_id:
+                    type: string
+                    description: 用户ID
+                    example: "user123"
+      responses:
+        '201':
+          description: 任务创建成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+
+    get:
+      tags:
+        - 任务管理
+      summary: 获取任务列表
+      description: 获取任务列表，可按用户筛选
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          description: 用户ID（可选）
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+
+  /api/tasks/pending:
+    get:
+      tags:
+        - 任务管理
+      summary: 获取未完成任务列表
+      description: 获取用户的所有未完成任务
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          description: 用户ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+
+  /api/tasks/complete-batch:
+    post:
+      tags:
+        - 任务管理
+      summary: 批量完成任务
+      description: 批量完成多个任务，自动计算总积分
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user_id
+                - task_ids
+              properties:
+                user_id:
+                  type: string
+                  description: 用户ID
+                  example: "user123"
+                task_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: 任务ID列表
+                  example: [1, 2, 3]
+      responses:
+        '201':
+          description: 完成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "成功完成 3 个任务"
+                  completedTasks:
+                    type: array
+                    items:
+                      type: object
+                  totalEarnedPoints:
+                    type: integer
+                    description: 总获得积分
+                    example: 30
+        '400':
+          description: 任务ID列表为空
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks/{id}:
+    get:
+      tags:
+        - 任务管理
+      summary: 获取任务详情
+      description: 获取指定任务的详细信息
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 任务ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  task:
+                    $ref: '#/components/schemas/Task'
+        '404':
+          description: 任务不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - 任务管理
+      summary: 删除任务
+      description: 删除指定任务（同时删除相关的任务完成记录）
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 任务ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 删除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "任务删除成功"
+                  deletedTask:
+                    $ref: '#/components/schemas/Task'
+        '404':
+          description: 任务不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/task-records:
+    post:
+      tags:
+        - 任务记录
+      summary: 记录任务完成
+      description: 记录任务完成并自动增加积分
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user_id
+                - task_id
+              properties:
+                user_id:
+                  type: string
+                  description: 用户ID
+                  example: "user123"
+                task_id:
+                  type: integer
+                  description: 任务ID
+                  example: 1
+      responses:
+        '201':
+          description: 记录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  taskRecord:
+                    $ref: '#/components/schemas/UserTaskRecord'
+                  earned_points:
+                    type: integer
+                    description: 获得积分
+                    example: 10
+        '404':
+          description: 任务不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    get:
+      tags:
+        - 任务记录
+      summary: 获取任务完成记录
+      description: 获取任务完成记录列表，可按用户筛选
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          description: 用户ID（可选）
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  taskRecords:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserTaskRecord'
+
+  /api/points/{userId}:
+    get:
+      tags:
+        - 积分管理
+      summary: 获取用户积分
+      description: 获取用户当前总积分
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: 用户ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  points:
+                    type: integer
+                    description: 当前总积分
+                    example: 150
+
+  /api/points/{userId}/history:
+    get:
+      tags:
+        - 积分管理
+      summary: 获取积分历史
+      description: 获取用户积分变动历史
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: 用户ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  history:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PointRecord'
+
+  /api/redeem:
+    post:
+      tags:
+        - 兑换功能
+      summary: 兑换目标
+      description: 使用积分兑换目标
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user_id
+                - target_id
+              properties:
+                user_id:
+                  type: string
+                  description: 用户ID
+                  example: "user123"
+                target_id:
+                  type: integer
+                  description: 目标ID
+                  example: 1
+      responses:
+        '200':
+          description: 兑换成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "成功兑换目标: 买一本书"
+                  consumed_points:
+                    type: integer
+                    description: 消费积分
+                    example: 50
+        '400':
+          description: 积分不足或目标已被兑换
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 目标不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/stats/{userId}:
+    get:
+      tags:
+        - 统计查询
+      summary: 获取用户统计信息
+      description: 获取用户完整统计信息
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: 用户ID
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  stats:
+                    $ref: '#/components/schemas/UserStats'
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 用户ID
+          example: 1
+        user_id:
+          type: string
+          description: 用户唯一标识
+          example: "user123"
+        nickname:
+          type: string
+          description: 用户昵称
+          example: "张三"
+        created_at:
+          type: string
+          format: date-time
+          description: 创建时间
+          example: "2024-01-01T00:00:00.000Z"
+
+    UserWithPoints:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            totalPoints:
+              type: integer
+              description: 当前总积分
+              example: 150
+
+    Target:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 目标ID
+          example: 1
+        name:
+          type: string
+          description: 目标名称
+          example: "买一台新电脑"
+        description:
+          type: string
+          description: 目标描述
+          example: "用于学习和编程的高性能电脑"
+        need_point:
+          type: integer
+          description: 所需积分
+          example: 100
+        user_id:
+          type: string
+          description: 用户ID
+          example: "user123"
+        is_redeemed:
+          type: boolean
+          description: 是否已兑换
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          description: 创建时间
+          example: "2024-01-01T00:00:00.000Z"
+
+    TargetWithProgress:
+      allOf:
+        - $ref: '#/components/schemas/Target'
+        - type: object
+          properties:
+            currentPoints:
+              type: integer
+              description: 当前积分
+              example: 75
+            progress:
+              type: object
+              properties:
+                percentage:
+                  type: number
+                  description: 完成百分比
+                  example: 75.0
+                currentPoints:
+                  type: integer
+                  description: 当前积分
+                  example: 75
+                requiredPoints:
+                  type: integer
+                  description: 所需积分
+                  example: 100
+            canRedeem:
+              type: boolean
+              description: 是否可兑换
+              example: false
+            status:
+              type: string
+              description: 状态
+              example: "进行中"
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 任务ID
+          example: 1
+        name:
+          type: string
+          description: 任务名称
+          example: "完成作业"
+        create_point:
+          type: integer
+          description: 获得积分
+          example: 10
+        task_type:
+          type: string
+          enum: [study, sport, work, life, other]
+          description: 任务类型
+          example: "study"
+        is_repeatable:
+          type: boolean
+          description: 是否可重复
+          example: false
+        is_completed:
+          type: boolean
+          description: 是否已完成
+          example: false
+        completed_at:
+          type: string
+          format: date-time
+          description: 完成时间
+          example: null
+        user_id:
+          type: string
+          description: 用户ID
+          example: "user123"
+        created_at:
+          type: string
+          format: date-time
+          description: 创建时间
+          example: "2024-01-01T00:00:00.000Z"
+
+    UserTaskRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 记录ID
+          example: 1
+        user_id:
+          type: string
+          description: 用户ID
+          example: "user123"
+        task_id:
+          type: integer
+          description: 任务ID
+          example: 1
+        completed_at:
+          type: string
+          format: date-time
+          description: 完成时间
+          example: "2024-01-01T00:00:00.000Z"
+        task:
+          type: object
+          properties:
+            name:
+              type: string
+              description: 任务名称
+              example: "完成作业"
+            create_point:
+              type: integer
+              description: 获得积分
+              example: 10
+
+    PointRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: 记录ID
+          example: 1
+        user_id:
+          type: string
+          description: 用户ID
+          example: "user123"
+        points:
+          type: integer
+          description: 积分变动
+          example: 10
+        type:
+          type: string
+          enum: [earn, consume]
+          description: 类型
+          example: "earn"
+        related_id:
+          type: integer
+          description: 关联ID
+          example: 1
+        description:
+          type: string
+          description: 描述
+          example: "完成任务: 完成作业"
+        created_at:
+          type: string
+          format: date-time
+          description: 创建时间
+          example: "2024-01-01T00:00:00.000Z"
+
+    UserStats:
+      type: object
+      properties:
+        totalPoints:
+          type: integer
+          description: 当前总积分
+          example: 150
+        totalEarnedPoints:
+          type: integer
+          description: 总获得积分
+          example: 200
+        totalConsumedPoints:
+          type: integer
+          description: 总消费积分
+          example: 50
+        totalTargets:
+          type: integer
+          description: 目标总数
+          example: 5
+        redeemedTargets:
+          type: integer
+          description: 已兑换目标数
+          example: 2
+        completedTasks:
+          type: integer
+          description: 完成的任务数
+          example: 15
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: 错误信息
+          example: "用户已存在"
+
+  tags:
+    - name: 用户管理
+      description: 用户相关操作
+    - name: 目标管理
+      description: 目标相关操作
+    - name: 任务管理
+      description: 任务相关操作
+    - name: 任务记录
+      description: 任务完成记录
+    - name: 积分管理
+      description: 积分相关操作
+    - name: 兑换功能
+      description: 目标兑换
+    - name: 统计查询
+      description: 统计信息查询

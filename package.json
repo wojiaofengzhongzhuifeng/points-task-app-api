@@ -1,0 +1,24 @@
+{
+  "name": "task-point",
+  "version": "1.0.0",
+  "description": "A task and points management system built with Fastify and Prisma",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:migrate": "prisma migrate dev",
+    "db:generate": "prisma generate",
+    "db:studio": "prisma studio"
+  },
+  "keywords": ["fastify", "prisma", "postgresql", "api"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^5.7.1",
+    "fastify": "^4.24.3"
+  },
+  "devDependencies": {
+    "prisma": "^5.7.1"
+  }
+}

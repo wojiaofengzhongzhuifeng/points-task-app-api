@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>积分管理系统 API 速查</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .search-container {
+            padding: 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .endpoint-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .endpoint-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .endpoint-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .method {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-right: 8px;
+        }
+
+        .method-get { background: #dbeafe; color: #1e40af; }
+        .method-post { background: #dcfce7; color: #166534; }
+        .method-delete { background: #fee2e2; color: #991b1b; }
+
+        .path {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .description {
+            margin-top: 8px;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            background: #fef3c7;
+            color: #92400e;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: relative;
+            background: white;
+            margin: 50px auto;
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 12px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        .close:hover {
+            color: #1e293b;
+        }
+
+        .code-block {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            .endpoint-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎯 积分管理系统</h1>
+            <p>API 接口速查手册 | 19个接口 | 7个功能模块</p>
+        </header>
+
+        <div class="search-container">
+            <input type="text" class="search-box" placeholder="🔍 搜索接口..." onkeyup="filterEndpoints(this.value)">
+        </div>
+
+        <div class="content">
+            <!-- 用户管理 -->
+            <div class="section">
+                <h2 class="section-title">👤 用户管理</h2>
+                <div class="endpoint-grid">
+                    <div class="endpoint-card" onclick="showModal('users-create')">
+                        <div>
+                            <span class="method method-post">POST</span>
+                            <span class="path">/api/users</span>
+                        </div>
+                        <div class="description">创建用户账户</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('users-get')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/users/:userId</span>
+                        </div>
+                        <div class="description">获取用户信息及积分</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 目标管理 -->
+            <div class="section">
+                <h2 class="section-title">🎯 目标管理</h2>
+                <div class="endpoint-grid">
+                    <div class="endpoint-card" onclick="showModal('targets-create')">
+                        <div>
+                            <span class="method method-post">POST</span>
+                            <span class="path">/api/targets</span>
+                        </div>
+                        <div class="description">创建目标</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('targets-list')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/targets</span>
+                        </div>
+                        <div class="description">获取目标列表</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('targets-progress')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/targets/:id/progress</span>
+                            <span class="badge">新增</span>
+                        </div>
+                        <div class="description">获取目标进度</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('targets-redeemable')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/targets/redeemable</span>
+                            <span class="badge">新增</span>
+                        </div>
+                        <div class="description">获取可兑换目标</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 任务管理 -->
+            <div class="section">
+                <h2 class="section-title">✅ 任务管理</h2>
+                <div class="endpoint-grid">
+                    <div class="endpoint-card" onclick="showModal('tasks-create')">
+                        <div>
+                            <span class="method method-post">POST</span>
+                            <span class="path">/api/tasks</span>
+                        </div>
+                        <div class="description">创建任务（支持批量）</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('tasks-list')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/tasks</span>
+                        </div>
+                        <div class="description">获取任务列表</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('tasks-pending')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/tasks/pending</span>
+                            <span class="badge">新增</span>
+                        </div>
+                        <div class="description">获取未完成任务</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('tasks-batch')">
+                        <div>
+                            <span class="method method-post">POST</span>
+                            <span class="path">/api/tasks/complete-batch</span>
+                            <span class="badge">新增</span>
+                        </div>
+                        <div class="description">批量完成任务</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('tasks-delete')">
+                        <div>
+                            <span class="method method-delete">DELETE</span>
+                            <span class="path">/api/tasks/:id</span>
+                            <span class="badge">新增</span>
+                        </div>
+                        <div class="description">删除任务</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 其他接口 -->
+            <div class="section">
+                <h2 class="section-title">🔧 其他接口</h2>
+                <div class="endpoint-grid">
+                    <div class="endpoint-card" onclick="showModal('records-create')">
+                        <div>
+                            <span class="method method-post">POST</span>
+                            <span class="path">/api/task-records</span>
+                        </div>
+                        <div class="description">记录任务完成</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('points-get')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/points/:userId</span>
+                        </div>
+                        <div class="description">获取用户积分</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('redeem')">
+                        <div>
+                            <span class="method method-post">POST</span>
+                            <span class="path">/api/redeem</span>
+                        </div>
+                        <div class="description">兑换目标</div>
+                    </div>
+                    <div class="endpoint-card" onclick="showModal('stats')">
+                        <div>
+                            <span class="method method-get">GET</span>
+                            <span class="path">/api/stats/:userId</span>
+                        </div>
+                        <div class="description">获取用户统计</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const endpoints = {
+            'users-create': {
+                title: '创建用户',
+                method: 'POST',
+                path: '/api/users',
+                description: '创建新的用户账户',
+                request: `{
+  "user_id": "user123",
+  "nickname": "张三"
+}`,
+                response: `{
+  "success": true,
+  "user": {
+    "id": 1,
+    "user_id": "user123",
+    "nickname": "张三",
+    "created_at": "2024-01-01T00:00:00.000Z"
+  }
+}`,
+                curl: `curl -X POST http://localhost:3000/api/users \\
+  -H "Content-Type: application/json" \\
+  -d '{"user_id": "user123", "nickname": "张三"}'`
+            },
+            'users-get': {
+                title: '获取用户信息',
+                method: 'GET',
+                path: '/api/users/:userId',
+                description: '获取用户信息及当前总积分',
+                response: `{
+  "success": true,
+  "user": {
+    "id": 1,
+    "user_id": "user123",
+    "nickname": "张三",
+    "totalPoints": 150,
+    "created_at": "2024-01-01T00:00:00.000Z"
+  }
+}`,
+                curl: `curl http://localhost:3000/api/users/user123`
+            },
+            'targets-create': {
+                title: '创建目标',
+                method: 'POST',
+                path: '/api/targets',
+                description: '创建新的目标',
+                request: `{
+  "name": "买一台新电脑",
+  "description": "用于学习和编程",
+  "need_point": 100,
+  "user_id": "user123"
+}`,
+                curl: `curl -X POST http://localhost:3000/api/targets \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "name": "买电脑",
+    "description": "学习用",
+    "need_point": 100,
+    "user_id": "user123"
+  }'`
+            },
+            'targets-list': {
+                title: '获取目标列表',
+                method: 'GET',
+                path: '/api/targets',
+                description: '获取目标列表，可按用户筛选',
+                curl: `curl "http://localhost:3000/api/targets?user_id=user123"`
+            },
+            'targets-progress': {
+                title: '获取目标进度',
+                method: 'GET',
+                path: '/api/targets/:id/progress',
+                description: '获取目标的完成进度和状态信息',
+                response: `{
+  "success": true,
+  "target": {
+    "id": 1,
+    "name": "买电脑",
+    "need_point": 100,
+    "currentPoints": 75,
+    "progress": {
+      "percentage": 75.0,
+      "currentPoints": 75,
+      "requiredPoints": 100
+    },
+    "canRedeem": false,
+    "status": "进行中"
+  }
+}`,
+                curl: `curl http://localhost:3000/api/targets/1/progress`
+            },
+            'targets-redeemable': {
+                title: '获取可兑换目标',
+                method: 'GET',
+                path: '/api/targets/redeemable',
+                description: '获取用户积分足够兑换的所有目标',
+                curl: `curl "http://localhost:3000/api/targets/redeemable?user_id=user123"`
+            },
+            'tasks-create': {
+                title: '创建任务',
+                method: 'POST',
+                path: '/api/tasks',
+                description: '批量创建任务',
+                request: `[
+  {
+    "name": "完成作业",
+    "create_point": 10,
+    "task_type": "study",
+    "is_repeatable": false,
+    "user_id": "user123"
+  }
+]`,
+                curl: `curl -X POST http://localhost:3000/api/tasks \\
+  -H "Content-Type: application/json" \\
+  -d '[{
+    "name": "完成作业",
+    "create_point": 10,
+    "task_type": "study",
+    "is_repeatable": false,
+    "user_id": "user123"
+  }]'`
+            },
+            'tasks-list': {
+                title: '获取任务列表',
+                method: 'GET',
+                path: '/api/tasks',
+                description: '获取任务列表，可按用户筛选',
+                curl: `curl "http://localhost:3000/api/tasks?user_id=user123"`
+            },
+            'tasks-pending': {
+                title: '获取未完成任务',
+                method: 'GET',
+                path: '/api/tasks/pending',
+                description: '获取用户的所有未完成任务',
+                curl: `curl "http://localhost:3000/api/tasks/pending?user_id=user123"`
+            },
+            'tasks-batch': {
+                title: '批量完成任务',
+                method: 'POST',
+                path: '/api/tasks/complete-batch',
+                description: '批量完成多个任务，自动计算总积分',
+                request: `{
+  "user_id": "user123",
+  "task_ids": [1, 2, 3]
+}`,
+                response: `{
+  "success": true,
+  "message": "成功完成 3 个任务",
+  "completedTasks": [...],
+  "totalEarnedPoints": 30
+}`,
+                curl: `curl -X POST http://localhost:3000/api/tasks/complete-batch \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "user_id": "user123",
+    "task_ids": [1, 2, 3]
+  }'`
+            },
+            'tasks-delete': {
+                title: '删除任务',
+                method: 'DELETE',
+                path: '/api/tasks/:id',
+                description: '删除指定任务（同时删除相关的任务完成记录）',
+                curl: `curl -X DELETE http://localhost:3000/api/tasks/1`
+            },
+            'records-create': {
+                title: '记录任务完成',
+                method: 'POST',
+                path: '/api/task-records',
+                description: '记录任务完成并自动增加积分',
+                request: `{
+  "user_id": "user123",
+  "task_id": 1
+}`,
+                curl: `curl -X POST http://localhost:3000/api/task-records \\
+  -H "Content-Type: application/json" \\
+  -d '{"user_id": "user123", "task_id": 1}'`
+            },
+            'points-get': {
+                title: '获取用户积分',
+                method: 'GET',
+                path: '/api/points/:userId',
+                description: '获取用户当前总积分',
+                response: `{
+  "success": true,
+  "points": 150
+}`,
+                curl: `curl http://localhost:3000/api/points/user123`
+            },
+            'redeem': {
+                title: '兑换目标',
+                method: 'POST',
+                path: '/api/redeem',
+                description: '使用积分兑换目标',
+                request: `{
+  "user_id": "user123",
+  "target_id": 1
+}`,
+                curl: `curl -X POST http://localhost:3000/api/redeem \\
+  -H "Content-Type: application/json" \\
+  -d '{"user_id": "user123", "target_id": 1}'`
+            },
+            'stats': {
+                title: '获取用户统计',
+                method: 'GET',
+                path: '/api/stats/:userId',
+                description: '获取用户完整统计信息',
+                response: `{
+  "success": true,
+  "stats": {
+    "totalPoints": 150,
+    "totalEarnedPoints": 200,
+    "totalConsumedPoints": 50,
+    "totalTargets": 5,
+    "redeemedTargets": 2,
+    "completedTasks": 15
+  }
+}`,
+                curl: `curl http://localhost:3000/api/stats/user123`
+            }
+        };
+
+        function showModal(endpointId) {
+            const modal = document.getElementById('modal');
+            const modalBody = document.getElementById('modal-body');
+            const endpoint = endpoints[endpointId];
+
+            let content = `
+                <h2>${endpoint.title}</h2>
+                <p><strong>方法:</strong> <span class="method method-${endpoint.method.toLowerCase()}">${endpoint.method}</span> <code>${endpoint.path}</code></p>
+                <p><strong>说明:</strong> ${endpoint.description}</p>
+            `;
+
+            if (endpoint.request) {
+                content += `<h3>请求参数</h3><div class="code-block">${endpoint.request}</div>`;
+            }
+
+            if (endpoint.response) {
+                content += `<h3>响应示例</h3><div class="code-block">${endpoint.response}</div>`;
+            }
+
+            content += `<h3>curl 命令</h3><div class="code-block">${endpoint.curl}</div>`;
+
+            modalBody.innerHTML = content;
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function filterEndpoints(searchTerm) {
+            const cards = document.querySelectorAll('.endpoint-card');
+            const sections = document.querySelectorAll('.section');
+            const term = searchTerm.toLowerCase();
+
+            sections.forEach(section => {
+                let hasVisibleCard = false;
+                const sectionCards = section.querySelectorAll('.endpoint-card');
+
+                sectionCards.forEach(card => {
+                    const text = card.textContent.toLowerCase();
+                    if (text.includes(term)) {
+                        card.style.display = 'block';
+                        hasVisibleCard = true;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+
+                section.style.display = hasVisibleCard ? 'block' : 'none';
+            });
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // ESC 键关闭模态框
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  user_id    String   @unique
+  nickname   String
+  created_at DateTime @default(now())
+
+  // 关联关系
+  targets      Target[]
+  tasks        Task[]
+  taskRecords  UserTaskRecord[]
+  pointRecords PointRecord[]
+
+  @@map("users")
+}
+
+model Target {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?  // 目标描述
+  need_point  Int
+  user_id     String
+  is_redeemed Boolean  @default(false)
+  created_at  DateTime @default(now())
+
+  // 关联关系
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@map("targets")
+}
+
+model Task {
+  id            Int      @id @default(autoincrement())
+  name          String
+  create_point  Int
+  task_type     String?  // 'study' | 'sport' | 'work' | 'life' | 'other'
+  is_repeatable Boolean  @default(false)
+  is_completed  Boolean  @default(false)
+  completed_at  DateTime?
+  user_id       String
+  created_at    DateTime @default(now())
+
+  // 关联关系
+  user        User             @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  taskRecords UserTaskRecord[]
+
+  @@map("tasks")
+}
+
+model UserTaskRecord {
+  id           Int      @id @default(autoincrement())
+  user_id      String
+  task_id      Int
+  completed_at DateTime @default(now())
+
+  // 关联关系
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  task Task @relation(fields: [task_id], references: [id], onDelete: Cascade)
+
+  @@map("user_task_records")
+}
+
+model PointRecord {
+  id          Int      @id @default(autoincrement())
+  user_id     String
+  points      Int
+  type        String // 'earn' | 'consume'
+  related_id  Int? // task_id 或 target_id
+  description String
+  created_at  DateTime @default(now())
+
+  // 关联关系
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@map("point_records")
+}
+
